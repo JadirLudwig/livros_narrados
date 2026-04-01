@@ -19,7 +19,8 @@ def compose_video(image_path: str, audio_path: str, output_path: str):
         "-loop", "1", "-i", image_path,
         "-i", audio_path,
         "-c:v", "libx264", "-tune", "stillimage",
-        "-c:a", "copy", # Copia o áudio já processado pelo Pedalboard (rápido!)
+        "-b:v", "1000k",
+        "-c:a", "aac", "-b:a", "128k",
         "-pix_fmt", "yuv420p",
         "-vf", "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2",
         "-shortest",
