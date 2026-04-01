@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Livros Narrados — Transforme seu PDF em Audiolivro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0d0d0d;
+            --accent-color: #3b82f6;
+            --secondary-bg: #1a1a1a;
+            --text-color: #e5e7eb;
+            --success-color: #10b981;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Outfit', sans-serif;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--secondary-bg);
+            padding: 2.5rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        h1 { font-weight: 600; margin-bottom: 0.5rem; color: #fff; }
+        p { color: #9ca3af; margin-bottom: 2rem; }
+
+        .drop-zone {
+            border: 2px dashed #374151;
+            padding: 2.5rem;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .drop-zone:hover, .drop-zone.drag-over {
+            border-color: var(--accent-color);
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .drop-zone p { margin: 0; font-size: 0.9rem; }
+        input[type="file"] { display: none; }
+
+        .options {
+            text-align: left;
+            margin-top: 1.5rem;
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .option-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: #d1d5db;
+        }
+
+        button {
+            width: 100%;
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 12px;
+            font-weight: 600;
+            margin-top: 2rem;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        button:hover { opacity: 0.9; }
+        button:disabled { background: #374151; cursor: not-allowed; }
+
+        #status-area {
+            margin-top: 1.5rem;
+            display: none;
+            padding: 1rem;
+            background: #000;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            text-align: left;
+        }
+
+        .progress-bar {
+            height: 4px;
+            background: #374151;
+            border-radius: 10px;
+            margin-top: 0.5rem;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent-color);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 Livros Narrados</h1>
+        <p>PDF → Audiolivro + Vídeo YouTube</p>
+
+        <div id="upload-form">
+            <label class="drop-zone" id="drop-zone">
+                <p id="file-message">Arraste o PDF/EPUB ou clique para selecionar</p>
+                <input type="file" id="pdf-input" accept=".pdf,.epub">
+            </label>
+
+            <div class="options">
+                <div class="option-item" style="flex-direction: column; align-items: flex-start; gap: 5px;">
+                    <label>Título do Livro (Opcional):</label>
+                    <input type="text" id="book-title" placeholder="Ex: O Alienista" style="width: 90%; background: #2a2a2a; border: 1px solid #374151; color: white; padding: 8px; border-radius: 5px;">
+                </div>
+                <div class="option-item" style="flex-direction: column; align-items: flex-start; gap: 5px;">
+                    <label>Autor (Opcional):</label>
+                    <input type="text" id="book-author" placeholder="Ex: Machado de Assis" style="width: 90%; background: #2a2a2a; border: 1px solid #374151; color: white; padding: 8px; border-radius: 5px;">
+                </div>
+                <div class="option-item">
+                    <label for="voice-select">Voz da Narração:</label>
+                    <select id="voice-select" style="background: #2a2a2a; border: 1px solid #374151; color: white; padding: 5px; border-radius: 5px; margin-left: 10px;">
+                        <option value="pt-BR-FranciscaNeural">Francisca (Feminina)</option>
+                        <option value="pt-BR-AntonioNeural">Antonio (Masculino)</option>
+                        <option value="pt-BR-ThalitaNeural">Thalita (Feminina - Alternativa)</option>
+                    </select>
+                </div>
+                <label class="option-item">
+                    <input type="checkbox" id="gen-video" checked> Gerar Vídeo para YouTube
+                </label>
+                
+                <div class="option-item yt-auth-panel" style="flex-direction: column; align-items: flex-start; gap: 5px; background: #1f2937; padding: 10px; border-radius: 8px; border: 1px dashed #4b5563; margin-top: 10px;">
+                    <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
+                        <label style="font-weight: 600; color: #fca5a5;">🔴 Integração YouTube</label>
+                        <span id="yt-status-badge" style="font-size: 0.7rem; padding: 3px 6px; border-radius: 4px; background: #374151;">Verificando...</span>
+                    </div>
+                    <div id="yt-auth-action" style="margin-top: 5px; width: 100%;"></div>
+                    <label class="option-item" id="yt-auto-upload-label" style="display: none; margin-top: 5px; width: 100%;">
+                        <input type="checkbox" id="upload-youtube"> Enviar vídeo automaticamente para o canal após gerar
+                    </label>
+                </div>
+            </div>
+
+            <button id="start-btn">Iniciar Processamento</button>
+        </div>
+
+        <div id="status-area">
+            <div id="status-text" style="color: var(--accent-color);">Preparando fila...</div>
+            <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+            <div id="status-detail" style="font-size: 0.7rem; margin-top: 0.5rem; color: #6b7280;">Aguardando...</div>
+        </div>
+        
+        <div id="result-area" style="display:none; margin-top: 1rem;">
+            <p style="color: var(--success-color); font-weight: 600;">Processamento concluído!</p>
+            <a id="download-link" href="#" style="color: var(--accent-color); text-decoration: none; font-size: 0.9rem;">Baixar Pacote Final (.zip)</a>
+        </div>
+
+        <div id="build-version" style="margin-top: 2rem; font-size: 0.6rem; color: #4b5563; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 1rem;">
+            Última atualização: <span id="update-time">Carregando...</span>
+        </div>
+    </div>
+
+    <script>
+        // Função para mostrar a data de build guardada no arquivo static/build_date.txt
+        async function loadBuildInfo() {
+            try {
+                // Adicionando cache-buster para forçar a leitura do arquivo mais novo
+                const res = await fetch('/static/build_date.txt?v=' + Date.now());
+                const dateText = await res.text();
+                document.getElementById('update-time').textContent = dateText;
+            } catch (e) {
+                document.getElementById('update-time').textContent = 'Erro ao carregar data';
+            }
+        }
+        loadBuildInfo();
+        
+        async function checkYouTubeStatus() {
+            try {
+                const res = await fetch('/api/youtube_status');
+                const data = await res.json();
+                const badge = document.getElementById('yt-status-badge');
+                const actionArea = document.getElementById('yt-auth-action');
+                const uploadLabel = document.getElementById('yt-auto-upload-label');
+                
+                if (data.is_authenticated) {
+                    badge.textContent = "Conectado";
+                    badge.style.background = "#10b981";
+                    actionArea.style.display = "none";
+                    uploadLabel.style.display = "block";
+                } else if (data.has_secret) {
+                    badge.textContent = "Requer Login";
+                    badge.style.background = "#fbbf24";
+                    actionArea.innerHTML = '<a href="/auth/youtube" style="display: inline-block; padding: 6px 12px; background: #ef4444; color: white; text-decoration: none; border-radius: 5px; font-size: 0.8rem; margin-top: 5px;">🤖 Conectar na Conta do YouTube</a>';
+                } else {
+                    badge.textContent = "Configuração Pendente";
+                    badge.style.background = "#ef4444";
+                    actionArea.innerHTML = '<p style="font-size: 0.75rem; color: #9ca3af; margin: 0;">Deposite o arquivo <code>client_secret.json</code> dentro da pasta <code>/data/</code> para habilitar os uploads.</p>';
+                }
+            } catch(e) {
+                console.error("Erro na verificação da API do Google:", e);
+            }
+        }
+        checkYouTubeStatus();
+
+        const dropZone = document.getElementById('drop-zone');
+        const pdfInput = document.getElementById('pdf-input');
+        const fileMessage = document.getElementById('file-message');
+        const startBtn = document.getElementById('start-btn');
+        const statusArea = document.getElementById('status-area');
+        const progressFill = document.getElementById('progress-fill');
+        const statusText = document.getElementById('status-text');
+        const statusDetail = document.getElementById('status-detail');
+
+        let selectedFile = null;
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('drag-over');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            if (e.dataTransfer.files.length) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        pdfInput.addEventListener('change', () => {
+            if (pdfInput.files.length) handleFile(pdfInput.files[0]);
+        });
+
+        function handleFile(file) {
+            const allowedTypes = ['application/pdf', 'application/epub+zip'];
+            const allowedExts = ['.pdf', '.epub'];
+            const isAllowed = allowedTypes.includes(file.type) || allowedExts.some(ext => file.name.endsWith(ext));
+            
+            if (!isAllowed) {
+                alert('Apenas arquivos PDF ou EPUB são permitidos.');
+                return;
+            }
+            selectedFile = file;
+            fileMessage.textContent = file.name;
+            fileMessage.style.color = '#3b82f6';
+        }
+
+        startBtn.addEventListener('click', async () => {
+            if (!selectedFile) {
+                alert('Selecione um PDF primeiro!');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            formData.append('gen_video', document.getElementById('gen-video').checked);
+            formData.append('voice', document.getElementById('voice-select').value);
+            formData.append('title', document.getElementById('book-title').value);
+            formData.append('author', document.getElementById('book-author').value);
+            formData.append('upload_youtube', document.getElementById('upload-youtube') ? document.getElementById('upload-youtube').checked : false);
+
+            startBtn.disabled = true;
+            statusArea.style.display = 'block';
+
+            try {
+                const response = await fetch('/api/process_book', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                pollStatus(data.task_id);
+            } catch (error) {
+                alert('Erro ao iniciar processamento.');
+                startBtn.disabled = false;
+            }
+        });
+
+        async function pollStatus(taskId) {
+            const interval = setInterval(async () => {
+                try {
+                    const res = await fetch(`/api/status/${taskId}`);
+                    const data = await res.json();
+
+                    statusText.textContent = data.status;
+                    statusDetail.textContent = data.message || "Processando...";
+                    
+                    if (data.status === 'PROGRESS') {
+                        let p = 5;
+                        const msg = data.message.toLowerCase();
+                        if (msg.includes('lendo')) p = 10;
+                        if (msg.includes('limpando')) p = 15;
+                        if (msg.includes('introdução')) p = 20;
+                        if (msg.includes('sintetizando:')) {
+                            // Extrair progresso X/Y da mensagem (ex: "Sintetizando: 2/5")
+                            const match = msg.match(/sintetizando: (\d+)\/(\d+)/);
+                            if (match) {
+                                const current = parseInt(match[1]);
+                                const total = parseInt(match[2]);
+                                p = 20 + ((current / total) * 50); // Dedica 50% da barra para o áudio
+                            } else {
+                                p = 25;
+                            }
+                        }
+                        if (msg.includes('unindo')) p = 80;
+                        if (msg.includes('compondo vídeo')) p = 90;
+                        if (msg.includes('finalizando')) p = 95;
+                        
+                        progressFill.style.width = p + '%';
+                    }
+
+                    if (data.status === 'SUCCESS') {
+                        progressFill.style.width = '100%';
+                        statusText.textContent = 'CONCLUÍDO!';
+                        clearInterval(interval);
+                        document.getElementById('result-area').style.display = 'block';
+                        document.getElementById('download-link').href = `/api/download_pack/${taskId}`;
+                    }
+
+                    if (data.status === 'FAILURE') {
+                        statusText.textContent = 'ERRO NO PROCESSAMENTO';
+                        clearInterval(interval);
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
